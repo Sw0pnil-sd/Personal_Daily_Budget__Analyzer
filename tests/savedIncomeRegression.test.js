@@ -1,11 +1,13 @@
 const { createDataStore } = require('../src/dataStore');
 const BudgetSetupManager = require('../src/budgetSetupManager');
 const { createApp } = require('../src/server');
+const { installTestSession } = require('./httpSessionHelper');
 
 describe('saved monthly income UI regression', () => {
   let store;
   let server;
   let baseUrl;
+  let restoreFetch;
 
   beforeEach(async () => {
     store = createDataStore(':memory:');
@@ -14,9 +16,11 @@ describe('saved monthly income UI regression', () => {
       server = app.listen(0, '127.0.0.1', resolve);
     });
     baseUrl = `http://127.0.0.1:${server.address().port}`;
+    restoreFetch = await installTestSession(baseUrl, 'savedincome');
   });
 
   afterEach(async () => {
+    restoreFetch();
     await new Promise(resolve => server.close(resolve));
     store.close();
   });
@@ -40,7 +44,7 @@ describe('saved monthly income UI regression', () => {
   test('GET income returns a saved positive amount for page reload', async () => {
     // Arrange
     const setup = new BudgetSetupManager(store);
-    setup.setMonthlyIncome(1, 1400.50);
+    setup.setMonthlyIncome(restoreFetch.userId, 1400.50);
 
     // Act
     const response = await fetch(`${baseUrl}/api/budget/income`);
@@ -57,7 +61,7 @@ describe('saved monthly income UI regression', () => {
   test('GET income preserves explicitly saved zero', async () => {
     // Arrange
     const setup = new BudgetSetupManager(store);
-    setup.setMonthlyIncome(1, 0);
+    setup.setMonthlyIncome(restoreFetch.userId, 0);
 
     // Act
     const response = await fetch(`${baseUrl}/api/budget/income`);

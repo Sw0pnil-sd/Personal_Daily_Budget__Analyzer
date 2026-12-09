@@ -58,6 +58,48 @@ function createDataStore(path = ':memory:') {
     `).run(userId, amount);
   }
 
+  function findUserByUsername(username) {
+    const row = db.prepare(`
+      SELECT id, username, password_hash
+      FROM users
+      WHERE username = ?
+    `).get(username);
+    if (!row) return null;
+    return {
+      id: row.id,
+      username: row.username,
+      passwordHash: row.password_hash,
+    };
+  }
+
+  function findUserById(id) {
+    const row = db.prepare(`
+      SELECT id, username
+      FROM users
+      WHERE id = ?
+    `).get(id);
+    if (!row) return null;
+    return { id: row.id, username: row.username };
+  }
+
+  function createUser(username, passwordHash) {
+    try {
+      const result = db.prepare(`
+        INSERT INTO users (username, password_hash)
+        VALUES (?, ?)
+      `).run(username, passwordHash);
+      return {
+        id: Number(result.lastInsertRowid),
+        username,
+      };
+    } catch (error) {
+      if (String(error.message).toLowerCase().includes('unique')) {
+        throw new Error('Username already exists');
+      }
+      throw error;
+    }
+  }
+
   function getFixedExpenses(userId) {
     return db.prepare(`
       SELECT id, name, amount
@@ -244,6 +286,9 @@ function createDataStore(path = ':memory:') {
     db,
     getMonthlyIncome,
     setMonthlyIncome,
+    findUserByUsername,
+    findUserById,
+    createUser,
     getFixedExpenses,
     addFixedExpense,
     updateFixedExpense,

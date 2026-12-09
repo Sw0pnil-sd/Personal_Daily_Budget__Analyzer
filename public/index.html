@@ -8,7 +8,37 @@
   </head>
   <body>
     <main class="app-shell">
-      <h1>Personal Daily Budget Analyzer</h1>
+      <section id="auth-screen" class="card" aria-labelledby="auth-heading">
+        <h1 id="auth-heading">Personal Daily Budget Analyzer</h1>
+        <div class="auth-grid">
+          <form id="login-form">
+            <h2>Log in</h2>
+            <label for="login-username">Username</label>
+            <input id="login-username" type="text" autocomplete="username" required>
+            <label for="login-password">Password</label>
+            <input id="login-password" type="password" autocomplete="current-password" minlength="8" required>
+            <button type="submit">Log in</button>
+          </form>
+          <form id="register-form">
+            <h2>Register</h2>
+            <label for="register-username">Username</label>
+            <input id="register-username" type="text" autocomplete="username" required>
+            <label for="register-password">Password</label>
+            <input id="register-password" type="password" autocomplete="new-password" minlength="8" required>
+            <button type="submit">Register</button>
+          </form>
+        </div>
+        <p id="auth-status" class="status" role="status"></p>
+      </section>
+
+      <div id="budget-view" hidden>
+        <div class="budget-header">
+          <h1>Personal Daily Budget Analyzer</h1>
+          <div>
+            <span id="auth-username"></span>
+            <button id="logout-button" type="button">Log out</button>
+          </div>
+        </div>
 
       <section class="card" aria-labelledby="income-heading">
         <h2 id="income-heading">Monthly income</h2>
@@ -114,6 +144,7 @@
           </table>
         </div>
       </section>
+      </div>
     </main>
 
     <script src="/js/dailyRecommendationView.js"></script>

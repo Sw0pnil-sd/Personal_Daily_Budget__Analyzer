@@ -1,10 +1,12 @@
 const { createDataStore } = require('../src/dataStore');
 const { createApp } = require('../src/server');
+const { installTestSession } = require('./httpSessionHelper');
 
 describe('Slice 1 acceptance criteria', () => {
   let store;
   let server;
   let baseUrl;
+  let restoreFetch;
 
   beforeEach(async () => {
     store = createDataStore(':memory:');
@@ -13,9 +15,11 @@ describe('Slice 1 acceptance criteria', () => {
       server = app.listen(0, '127.0.0.1', resolve);
     });
     baseUrl = `http://127.0.0.1:${server.address().port}`;
+    restoreFetch = await installTestSession(baseUrl, 'slice1acceptance');
   });
 
   afterEach(async () => {
+    restoreFetch();
     await new Promise(resolve => server.close(resolve));
     store.close();
   });

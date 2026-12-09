@@ -123,6 +123,24 @@ td {
   font-size: 20px;
 }
 
+.auth-grid,
+.budget-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.auth-grid form {
+  flex: 1;
+}
+
+.auth-grid input {
+  display: block;
+  width: min(260px, 100%);
+  margin-bottom: 12px;
+}
+
 #fixed-expense-form label {
   display: inline-block;
   margin: 0 6px 0 0;

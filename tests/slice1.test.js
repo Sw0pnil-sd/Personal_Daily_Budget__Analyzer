@@ -5,6 +5,7 @@ const { StatementImportProcessor, ImportError } = require('../src/statementImpor
 const BudgetSetupManager = require('../src/budgetSetupManager');
 const { Transaction } = require('../src/models');
 const { createApp } = require('../src/server');
+const { installTestSession } = require('./httpSessionHelper');
 
 function closeStore(store) {
   if (store && typeof store.close === 'function') store.close();
@@ -171,6 +172,7 @@ describe('Slice 1 HTTP endpoints', () => {
   let store;
   let server;
   let baseUrl;
+  let restoreFetch;
 
   beforeAll(async () => {
     store = createDataStore(':memory:');
@@ -179,9 +181,11 @@ describe('Slice 1 HTTP endpoints', () => {
       server = app.listen(0, '127.0.0.1', resolve);
     });
     baseUrl = `http://127.0.0.1:${server.address().port}`;
+    restoreFetch = await installTestSession(baseUrl, 'slice1');
   });
 
   afterAll(async () => {
+    restoreFetch();
     await new Promise(resolve => server.close(resolve));
     closeStore(store);
   });

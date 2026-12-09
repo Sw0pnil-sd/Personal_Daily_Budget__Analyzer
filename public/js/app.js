@@ -27,6 +27,17 @@
   const manualExpenseAmount = document.getElementById('manual-expense-amount');
   const manualExpenseCategory = document.getElementById('manual-expense-category');
   const manualExpenseStatus = document.getElementById('manual-expense-status');
+  const authScreen = document.getElementById('auth-screen');
+  const budgetView = document.getElementById('budget-view');
+  const loginForm = document.getElementById('login-form');
+  const registerForm = document.getElementById('register-form');
+  const loginUsername = document.getElementById('login-username');
+  const loginPassword = document.getElementById('login-password');
+  const registerUsername = document.getElementById('register-username');
+  const registerPassword = document.getElementById('register-password');
+  const authStatus = document.getElementById('auth-status');
+  const authUsername = document.getElementById('auth-username');
+  const logoutButton = document.getElementById('logout-button');
   let editingFixedExpenseId = null;
 
   async function readJson(response) {
@@ -358,15 +369,121 @@
 
   setDefaultExpenseDate();
 
-  Promise.all([
-    loadSavedIncome(),
-    loadRecommendation(),
-    loadTransactions(),
-    loadSpendingTotals(),
-    loadFixedExpenses(),
-    loadCategories(),
-  ])
-    .catch(error => {
+  function clearFinancialData() {
+    incomeInput.value = '';
+    incomeStatus.textContent = '';
+    incomePrompt.hidden = false;
+    recommendationSummary.hidden = true;
+    recommendationElement.textContent = '0.00';
+    remainingElement.textContent = '0.00';
+    daysElement.textContent = '0';
+    transactionsBody.replaceChildren();
+    fixedExpensesBody.replaceChildren();
+    fixedExpensesList.replaceChildren();
+    otherExpensesList.replaceChildren();
+    totalSpendingElement.textContent =
+      DailyRecommendationView.formatAmount(0);
+  }
+
+  async function loadAuthenticatedData() {
+    await Promise.all([
+      loadSavedIncome(),
+      loadRecommendation(),
+      loadTransactions(),
+      loadSpendingTotals(),
+      loadFixedExpenses(),
+      loadCategories(),
+    ]);
+  }
+
+  async function showAuthenticatedUser(user) {
+    authStatus.textContent = '';
+    authScreen.hidden = true;
+    budgetView.hidden = false;
+    authUsername.textContent = user.username;
+    try {
+      await loadAuthenticatedData();
+    } catch (error) {
       incomeStatus.textContent = error.message;
+    }
+  }
+
+  async function showLoggedOut() {
+    authScreen.hidden = false;
+    budgetView.hidden = true;
+    authUsername.textContent = '';
+    clearFinancialData();
+  }
+
+  async function authenticate(path, username, password) {
+    const response = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+      credentials: 'same-origin',
     });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error || 'Authentication failed');
+    await showAuthenticatedUser(body);
+  }
+
+  loginForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    authStatus.textContent = '';
+    try {
+      await authenticate(
+        '/api/auth/login',
+        loginUsername.value,
+        loginPassword.value
+      );
+      loginForm.reset();
+    } catch (error) {
+      authStatus.textContent = error.message;
+    }
+  });
+
+  registerForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    authStatus.textContent = '';
+    try {
+      await authenticate(
+        '/api/auth/register',
+        registerUsername.value,
+        registerPassword.value
+      );
+      registerForm.reset();
+    } catch (error) {
+      authStatus.textContent = error.message;
+    }
+  });
+
+  logoutButton.addEventListener('click', async () => {
+    authStatus.textContent = '';
+    try {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+      });
+      await showLoggedOut();
+    } catch (error) {
+      authStatus.textContent = error.message;
+      await showLoggedOut();
+    }
+  });
+
+  (async () => {
+    try {
+      const response = await fetch('/api/auth/me', {
+        credentials: 'same-origin',
+      });
+      if (!response.ok) {
+        await showLoggedOut();
+        return;
+      }
+      const user = await response.json();
+      await showAuthenticatedUser(user);
+    } catch (_error) {
+      await showLoggedOut();
+    }
+  })();
 })();

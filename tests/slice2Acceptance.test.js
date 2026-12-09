@@ -2,6 +2,7 @@ const { Budget, FixedExpense, Transaction } = require('../src/models');
 const BudgetCalculator = require('../src/budgetCalculator');
 const { createDataStore } = require('../src/dataStore');
 const { createApp } = require('../src/server');
+const { installTestSession } = require('./httpSessionHelper');
 
 const DEC_20 = new Date(2026, 11, 20);
 
@@ -119,20 +120,20 @@ describe('Slice 2 AC-T acceptance criteria', () => {
   test('GET spending-totals returns fixedExpenses in the required shape and raw totals', async () => {
     // Arrange
     const store = createDataStore(':memory:');
-    store.db.prepare(
-      'INSERT INTO fixed_expenses (user_id, name, amount) VALUES (?, ?, ?)'
-    ).run(1, 'Rent', 1000);
-    store.db.prepare(`
-      INSERT INTO transactions
-        (user_id, date, description, amount, category, source, excluded)
-      VALUES (?, ?, ?, ?, ?, 'imported', 0)
-    `).run(1, '2026-12-05', 'Walmart', -45.20, 'Groceries');
-
     const app = createApp({ dataStore: store });
     const server = await new Promise(resolve => {
       const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
     });
     const baseUrl = `http://127.0.0.1:${server.address().port}`;
+    const restoreFetch = await installTestSession(baseUrl, 'slice2');
+    store.db.prepare(
+      'INSERT INTO fixed_expenses (user_id, name, amount) VALUES (?, ?, ?)'
+    ).run(restoreFetch.userId, 'Rent', 1000);
+    store.db.prepare(`
+      INSERT INTO transactions
+        (user_id, date, description, amount, category, source, excluded)
+      VALUES (?, ?, ?, ?, ?, 'imported', 0)
+    `).run(restoreFetch.userId, '2026-12-05', 'Walmart', -45.20, 'Groceries');
 
     // Act
     const response = await fetch(`${baseUrl}/api/budget/spending-totals`);
@@ -145,6 +146,7 @@ describe('Slice 2 AC-T acceptance criteria', () => {
     expect(body.totalSpending).toBeCloseTo(1045.2, 2);
 
     await new Promise(resolve => server.close(resolve));
+    restoreFetch();
     store.close();
   });
 });

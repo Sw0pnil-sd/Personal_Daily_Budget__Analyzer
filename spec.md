@@ -232,6 +232,90 @@ Boundary examples for `validateFixedExpense(name, amount)`:
 
 ---
 
+# Slice 4: Manual expenses
+
+## Traceability
+| Source | ID | Text |
+|---|---|---|
+| User story | #8 | As a user, I want the budget to update when I add new expenses. |
+| SRS | REQ-12 | Manually record an expense with a date, description, positive amount and a category from the defined list; manual expenses can be deleted. |
+| SRS | REQ-15, REQ-20 | Spending totals and the daily recommendation update after recording or deleting one. |
+| SRS | REQ-16 | Exclusion applies to imported transactions only. |
+
+## Rules (decided by the team)
+- **R1.** Required: a real date (YYYY-MM-DD), a non-blank description (trimmed), and an amount greater than 0 with at most 2 decimals.
+- **R2.** The category is chosen from CATEGORIES in src/categorizer.js; the form preselects Other. Unknown categories are rejected.
+- **R3.** A manual expense is stored as a debit (negative amount) with source "manual", so the existing REQ-17 rules count it.
+- **R4.** Only current-month expenses count; other dates are saved but not counted.
+- **R5.** Manual expenses are deleted, not excluded. Imported transactions keep Exclude and Restore.
+
+## Acceptance criteria
+| ID | Given | When | Then |
+|----|-------|------|------|
+| AC-M1 | income is set | the user records today's date, "Dinner", 30.00, Dining | it is listed as Manual, Dining shows 30.00 more in Spending Totals, and the recommendation drops |
+| AC-M2 | a recorded manual expense | the user deletes it | it disappears and totals and the recommendation return to their earlier values |
+| AC-M3 | amount 0, -5, "abc" or 1.234, a blank description, the date 2026-02-30, or the category "Food" | the user saves | an error names the invalid field and nothing is saved |
+| AC-M4 | a manual expense dated last month | totals load | it is saved and listed but not counted |
+| AC-M5 | a manual expense and an imported transaction | the list loads | the manual row has Delete and no Exclude; the imported row keeps Exclude |
+
+Boundary examples for the amount:
+| Input | Result |
+|---|---|
+| 0.01 | accepted |
+| 0 | rejected |
+| 1.23 | accepted |
+| 1.234 | rejected |
+
+## Interface (technical layer: AI-drafted, human-verified)
+- ExpenseTracker (IExpenseTracking) is the only writer: `recordExpense(userId, {date, description, amount, category})` and `deleteManualExpense(userId, id)`, which returns 404 if the expense isn't this user's or isn't manual.
+- Endpoints: POST `/api/expenses`, DELETE `/api/expenses/:id`, GET `/api/categories` (returns CATEGORIES, so the browser doesn't keep its own copy).
+- UI: a Record Expense form (date defaults to today, category dropdown with Other preselected); manual rows appear in the transactions list marked Manual with a Delete button.
+
+---
+
+# Slice 5: Authentication
+
+## Traceability
+| Source | ID | Text |
+|---|---|---|
+| SRS | REQ-22 | Register with a non-empty, case-insensitively unique username and a password of at least 8 characters. |
+| SRS | REQ-23 | Log in with valid credentials; the same error for an unknown username or a wrong password. |
+| SRS | REQ-24 | Log out, ending the session so protected pages and API requests need login again. |
+| SRS | NFR-4 | Passwords are stored only as salted hashes. |
+| SRS | NFR-5 | No access without login; users cannot see or change other users' data. |
+
+## Rules (decided by the team)
+- **R1.** Usernames are trimmed and stored in lowercase, so " Galib " and "galib" are the same account.
+- **R2.** Passwords need at least 8 characters. They are hashed with crypto.scrypt and a random 16-byte salt; plaintext is never stored.
+- **R3.** Registering logs the user in automatically. A new user starts with no income, expenses or transactions.
+- **R4.** Wrong password and unknown username both show "Invalid username or password".
+- **R5.** Every /api route except /api/auth/* returns 401 without a session. The user id comes only from the session, never from the request.
+- **R6.** Sessions use express-session with the default in-memory store; restarting the server logs everyone out, but their data stays saved (REQ-21).
+- **R7.** The old demo user (id 1, no password) cannot log in.
+
+## Acceptance criteria
+| ID | Given | When | Then |
+|----|-------|------|------|
+| AC-A1 | no account "galib" | the user registers " Galib " with an 8-character password | the account is created, the user is logged in, and an empty budget prompts for income |
+| AC-A2 | the account "galib" exists | someone registers "GALIB", a blank username, or a 7-character password | an error is shown and no account is created |
+| AC-A3 | the account "galib" exists | someone logs in with a wrong password, or as an unknown user | both show "Invalid username or password" |
+| AC-A4 | a logged-in user | they log out | budget API calls return 401 and the login screen shows |
+| AC-A5 | users A and B, each with data | B is logged in | B sees only B's data, and excluding or deleting A's transaction by id returns 404 |
+| AC-A6 | two users with the same password | the database is inspected | neither stores the plaintext, and the two hashes differ |
+
+Boundary examples for the password:
+| Input length | Result |
+|---|---|
+| 7 | rejected |
+| 8 | accepted |
+
+## Interface (technical layer: AI-drafted, human-verified)
+- New component AccountManager (src/accountManager.js): `register(username, password)`, `login(username, password)`. It is the only writer of the users table. (This is an addition to the design.)
+- Endpoints: POST `/api/auth/register`, POST `/api/auth/login`, POST `/api/auth/logout`, GET `/api/auth/me`.
+- UI: a login/register screen when logged out; the budget page with the username and a Log out button when logged in.
+
+---
+
 ## Parked questions (answered by later slices)
 
 - How are fixed expenses added, edited and deleted? → Budget setup slice (REQ-2).
