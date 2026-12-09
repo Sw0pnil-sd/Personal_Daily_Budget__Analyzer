@@ -80,6 +80,54 @@ function createApp(options = {}) {
     res.json(calculator.getSpendingTotals());
   });
 
+  app.get('/api/budget/fixed-expenses', (_req, res) => {
+    res.json({ fixedExpenses: dataStore.getFixedExpenses(DEMO_USER_ID) });
+  });
+
+  app.post('/api/budget/fixed-expenses', (req, res) => {
+    try {
+      const fixedExpense = setupManager.addFixedExpense(
+        DEMO_USER_ID,
+        req.body && req.body.name,
+        req.body && req.body.amount
+      );
+      res.status(201).json(fixedExpense);
+    } catch (error) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.put('/api/budget/fixed-expenses/:id', (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id)) {
+        return res.status(404).json({ error: 'Fixed expense not found' });
+      }
+      const fixedExpense = setupManager.updateFixedExpense(
+        DEMO_USER_ID,
+        id,
+        req.body && req.body.name,
+        req.body && req.body.amount
+      );
+      res.json(fixedExpense);
+    } catch (error) {
+      res.status(error.statusCode || 400).json({ error: error.message });
+    }
+  });
+
+  app.delete('/api/budget/fixed-expenses/:id', (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id)) {
+        return res.status(404).json({ error: 'Fixed expense not found' });
+      }
+      setupManager.deleteFixedExpense(DEMO_USER_ID, id);
+      res.status(204).end();
+    } catch (error) {
+      res.status(error.statusCode || 400).json({ error: error.message });
+    }
+  });
+
   app.post('/api/statement', (req, res) => {
     try {
       const fileName = req.body && req.body.fileName;

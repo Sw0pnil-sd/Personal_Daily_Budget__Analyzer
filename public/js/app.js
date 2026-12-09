@@ -14,8 +14,17 @@
   const fixedExpensesList = document.getElementById('fixed-expenses');
   const otherExpensesList = document.getElementById('other-expenses');
   const totalSpendingElement = document.getElementById('total-spending');
+  const fixedExpenseForm = document.getElementById('fixed-expense-form');
+  const fixedExpenseName = document.getElementById('fixed-expense-name');
+  const fixedExpenseAmount = document.getElementById('fixed-expense-amount');
+  const fixedExpenseSubmit = document.getElementById('fixed-expense-submit');
+  const fixedExpenseCancel = document.getElementById('fixed-expense-cancel');
+  const fixedExpenseStatus = document.getElementById('fixed-expense-status');
+  const fixedExpensesBody = document.getElementById('fixed-expenses-body');
+  let editingFixedExpenseId = null;
 
   async function readJson(response) {
+    if (response.status === 204) return {};
     const body = await response.json();
     if (!response.ok) throw new Error(body.error || 'Request failed');
     return body;
@@ -110,6 +119,111 @@
       DailyRecommendationView.formatAmount(data.totalSpending);
   }
 
+  function resetFixedExpenseForm() {
+    editingFixedExpenseId = null;
+    fixedExpenseForm.reset();
+    fixedExpenseSubmit.textContent = 'Add';
+    fixedExpenseCancel.hidden = true;
+  }
+
+  async function reloadFixedExpenseChanges() {
+    await loadFixedExpenses();
+    await loadRecommendation();
+    await loadSpendingTotals();
+  }
+
+  async function loadFixedExpenses() {
+    const data = await readJson(await fetch('/api/budget/fixed-expenses'));
+    fixedExpensesBody.replaceChildren();
+
+    for (const expense of data.fixedExpenses) {
+      const row = document.createElement('tr');
+
+      const nameCell = document.createElement('td');
+      nameCell.textContent = expense.name;
+      const amountCell = document.createElement('td');
+      amountCell.textContent =
+        DailyRecommendationView.formatAmount(expense.amount);
+      const actionsCell = document.createElement('td');
+
+      const editButton = document.createElement('button');
+      editButton.type = 'button';
+      editButton.textContent = 'Edit';
+      editButton.addEventListener('click', () => {
+        editingFixedExpenseId = expense.id;
+        fixedExpenseName.value = expense.name;
+        fixedExpenseAmount.value = String(expense.amount);
+        fixedExpenseSubmit.textContent = 'Save';
+        fixedExpenseCancel.hidden = false;
+        fixedExpenseStatus.textContent = '';
+        fixedExpenseName.focus();
+      });
+
+      const deleteButton = document.createElement('button');
+      deleteButton.type = 'button';
+      deleteButton.textContent = 'Delete';
+      deleteButton.addEventListener('click', async () => {
+        fixedExpenseStatus.textContent = '';
+        try {
+          await readJson(await fetch(
+            `/api/budget/fixed-expenses/${expense.id}`,
+            { method: 'DELETE' }
+          ));
+          resetFixedExpenseForm();
+          await reloadFixedExpenseChanges();
+        } catch (error) {
+          fixedExpenseStatus.textContent = error.message;
+        }
+      });
+
+      actionsCell.append(editButton, deleteButton);
+      row.append(nameCell, amountCell, actionsCell);
+      fixedExpensesBody.appendChild(row);
+    }
+  }
+
+  fixedExpenseCancel.addEventListener('click', () => {
+    fixedExpenseStatus.textContent = '';
+    resetFixedExpenseForm();
+  });
+
+  fixedExpenseForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    fixedExpenseStatus.textContent = '';
+    const amountText = fixedExpenseAmount.value.trim();
+    const amount = amountText === '' ? Number.NaN : Number(amountText);
+
+    try {
+      if (editingFixedExpenseId === null) {
+        await readJson(await fetch('/api/budget/fixed-expenses', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: fixedExpenseName.value,
+            amount,
+          }),
+        }));
+      } else {
+        await readJson(await fetch(
+          `/api/budget/fixed-expenses/${editingFixedExpenseId}`,
+          {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name: fixedExpenseName.value,
+              amount,
+            }),
+          }
+        ));
+      }
+
+      resetFixedExpenseForm();
+      await reloadFixedExpenseChanges();
+    } catch (error) {
+      fixedExpenseStatus.textContent = error.message;
+    }
+  });
+
   incomeForm.addEventListener('submit', async event => {
     event.preventDefault();
     incomeStatus.textContent = '';
@@ -163,6 +277,7 @@
     loadRecommendation(),
     loadTransactions(),
     loadSpendingTotals(),
+    loadFixedExpenses(),
   ])
     .catch(error => {
       incomeStatus.textContent = error.message;

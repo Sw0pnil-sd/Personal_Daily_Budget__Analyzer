@@ -58,6 +58,49 @@ function createDataStore(path = ':memory:') {
     `).run(userId, amount);
   }
 
+  function getFixedExpenses(userId) {
+    return db.prepare(`
+      SELECT id, name, amount
+      FROM fixed_expenses
+      WHERE user_id = ?
+      ORDER BY id
+    `).all(userId).map(row => ({
+      id: row.id,
+      name: row.name,
+      amount: row.amount,
+    }));
+  }
+
+  function addFixedExpense(userId, name, amount) {
+    const result = db.prepare(`
+      INSERT INTO fixed_expenses (user_id, name, amount)
+      VALUES (?, ?, ?)
+    `).run(userId, name, amount);
+    return {
+      id: Number(result.lastInsertRowid),
+      name,
+      amount,
+    };
+  }
+
+  function updateFixedExpense(userId, id, name, amount) {
+    const result = db.prepare(`
+      UPDATE fixed_expenses
+      SET name = ?, amount = ?
+      WHERE id = ? AND user_id = ?
+    `).run(name, amount, id, userId);
+    if (result.changes !== 1) return null;
+    return { id, name, amount };
+  }
+
+  function deleteFixedExpense(userId, id) {
+    const result = db.prepare(`
+      DELETE FROM fixed_expenses
+      WHERE id = ? AND user_id = ?
+    `).run(id, userId);
+    return result.changes === 1;
+  }
+
   function loadBudget(userId) {
     const fixedRows = db.prepare(
       'SELECT id, name, amount FROM fixed_expenses WHERE user_id = ?'
@@ -170,6 +213,10 @@ function createDataStore(path = ':memory:') {
     db,
     getMonthlyIncome,
     setMonthlyIncome,
+    getFixedExpenses,
+    addFixedExpense,
+    updateFixedExpense,
+    deleteFixedExpense,
     loadBudget,
     getTransactions,
     saveImportedTransactions,

@@ -114,6 +114,15 @@ td {
   font-size: 20px;
 }
 
+#fixed-expense-form label {
+  display: inline-block;
+  margin: 0 6px 0 0;
+}
+
+#fixed-expense-form input {
+  margin-right: 8px;
+}
+
 @media (max-width: 600px) {
   .app-shell {
     width: calc(100% - 20px);
