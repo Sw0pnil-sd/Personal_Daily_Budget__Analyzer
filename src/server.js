@@ -42,6 +42,16 @@ function createApp(options = {}) {
     }
   });
 
+  app.get('/api/budget/income', (_req, res) => {
+    const monthlyIncome = dataStore.getMonthlyIncome(DEMO_USER_ID);
+    res.json({
+      incomeSet: monthlyIncome !== null && monthlyIncome !== undefined,
+      monthlyIncome: monthlyIncome === null || monthlyIncome === undefined
+        ? null
+        : monthlyIncome,
+    });
+  });
+
   app.get('/api/budget/daily-recommendation', (_req, res) => {
     const budget = dataStore.loadBudget(DEMO_USER_ID);
     const monthlyIncome = budget.getMonthlyIncome();
@@ -62,6 +72,12 @@ function createApp(options = {}) {
       remainingSpendableIncome: calculator.getRemainingSpendableIncome(),
       daysRemaining: calculator.getDaysRemaining(),
     });
+  });
+
+  app.get('/api/budget/spending-totals', (_req, res) => {
+    const budget = dataStore.loadBudget(DEMO_USER_ID);
+    const calculator = new BudgetCalculator(budget);
+    res.json(calculator.getSpendingTotals());
   });
 
   app.post('/api/statement', (req, res) => {

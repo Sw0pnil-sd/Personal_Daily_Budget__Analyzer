@@ -30,6 +30,23 @@
         </div>
       </section>
 
+      <section class="card" aria-labelledby="totals-heading">
+        <h2 id="totals-heading">Monthly spending totals</h2>
+        <div class="totals-grid">
+          <div>
+            <h3>Fixed Expenses</h3>
+            <ul id="fixed-expenses" class="totals-list"></ul>
+          </div>
+          <div>
+            <h3>Other Expenses</h3>
+            <ul id="other-expenses" class="totals-list"></ul>
+          </div>
+        </div>
+        <p class="total-spending">
+          Total spending: <strong id="total-spending">$0.00</strong>
+        </p>
+      </section>
+
       <section class="card" aria-labelledby="statement-heading">
         <h2 id="statement-heading">Import bank statement</h2>
         <input id="statement-file" type="file" accept=".csv,text/csv">

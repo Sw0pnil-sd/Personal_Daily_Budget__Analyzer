@@ -1,4 +1,5 @@
 const { Budget } = require('./models');
+const { CATEGORIES } = require('./categorizer');
 
 // «control» class. Computes budget figures only: no database, no formatting.
 // Every method takes an optional `today` (a Date) so tests can pick any date.
@@ -20,15 +21,19 @@ class BudgetCalculator {
     return today;                                                     // B3: valid Date
   }
 
-  // Sum of this month's non-excluded debits, as a positive number (REQ-16, REQ-17).
-  // Credits (positive amounts) and other months are ignored.
-  getOtherExpensesTotal(today) {
+  getEligibleOtherTransactions(today) {
     const d = BudgetCalculator.resolveToday(today);
     const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     return this.#budget.getTransactions()
       .filter(t => !t.isExcluded())
       .filter(t => t.getAmount() < 0)
-      .filter(t => String(t.getDate()).slice(0, 7) === monthKey)
+      .filter(t => String(t.getDate()).slice(0, 7) === monthKey);
+  }
+
+  // Sum of this month's non-excluded debits, as a positive number (REQ-16, REQ-17).
+  // Credits (positive amounts) and other months are ignored.
+  getOtherExpensesTotal(today) {
+    return this.getEligibleOtherTransactions(today)
       .reduce((sum, t) => sum + -t.getAmount(), 0);
   }
 
@@ -53,6 +58,42 @@ class BudgetCalculator {
   // REQ-18: remaining spendable income / days remaining. Negative balances pass through (UC-2 alt flow).
   getDailyRecommendation(today) {
     return this.getRemainingSpendableIncome(today) / this.getDaysRemaining(today);
+  }
+
+  getSpendingTotals(today) {
+    const fixedExpenses = this.#budget.getFixedExpenses()
+      .map(expense => ({
+        name: expense.getName(),
+        amount: expense.getAmount(),
+      }));
+
+    const totalsByCategory = new Map();
+    for (const transaction of this.getEligibleOtherTransactions(today)) {
+      const category = CATEGORIES.includes(transaction.getCategory())
+        ? transaction.getCategory()
+        : 'Other';
+      totalsByCategory.set(
+        category,
+        (totalsByCategory.get(category) || 0) - transaction.getAmount()
+      );
+    }
+
+    const otherExpenses = CATEGORIES
+      .filter(category => totalsByCategory.has(category))
+      .map(category => ({
+        category,
+        total: totalsByCategory.get(category),
+      }))
+      .filter(entry => entry.total > 0);
+
+    const otherExpensesTotal = otherExpenses
+      .reduce((sum, entry) => sum + entry.total, 0);
+
+    return {
+      fixedExpenses,
+      otherExpenses,
+      totalSpending: this.getFixedExpensesTotal() + otherExpensesTotal,
+    };
   }
 }
 
