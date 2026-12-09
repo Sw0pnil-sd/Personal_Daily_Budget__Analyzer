@@ -21,6 +21,12 @@
   const fixedExpenseCancel = document.getElementById('fixed-expense-cancel');
   const fixedExpenseStatus = document.getElementById('fixed-expense-status');
   const fixedExpensesBody = document.getElementById('fixed-expenses-body');
+  const manualExpenseForm = document.getElementById('manual-expense-form');
+  const manualExpenseDate = document.getElementById('manual-expense-date');
+  const manualExpenseDescription = document.getElementById('manual-expense-description');
+  const manualExpenseAmount = document.getElementById('manual-expense-amount');
+  const manualExpenseCategory = document.getElementById('manual-expense-category');
+  const manualExpenseStatus = document.getElementById('manual-expense-status');
   let editingFixedExpenseId = null;
 
   async function readJson(response) {
@@ -69,30 +75,60 @@
       amountCell.textContent = DailyRecommendationView.formatAmount(transaction.amount);
       const categoryCell = document.createElement('td');
       categoryCell.textContent = transaction.category;
+      const sourceCell = document.createElement('td');
+      sourceCell.textContent =
+        transaction.source === 'manual' ? 'Manual' : 'Imported';
       const actionCell = document.createElement('td');
-      const actionButton = document.createElement('button');
-      actionButton.type = 'button';
-      actionButton.textContent = transaction.excluded ? 'Restore' : 'Exclude';
-      actionButton.addEventListener('click', async () => {
-        try {
-          await readJson(await fetch(
-            `/api/transactions/${transaction.id}/exclusion`,
-            {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ excluded: !transaction.excluded }),
-            }
-          ));
-          await loadTransactions();
-          await loadRecommendation();
-          await loadSpendingTotals();
-        } catch (error) {
-          importStatus.textContent = error.message;
-        }
-      });
-      actionCell.appendChild(actionButton);
+      if (transaction.source === 'manual') {
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.textContent = 'Delete';
+        deleteButton.addEventListener('click', async () => {
+          try {
+            await readJson(await fetch(
+              `/api/expenses/${transaction.id}`,
+              { method: 'DELETE' }
+            ));
+            await loadTransactions();
+            await loadRecommendation();
+            await loadSpendingTotals();
+          } catch (error) {
+            importStatus.textContent = error.message;
+          }
+        });
+        actionCell.appendChild(deleteButton);
+      } else {
+        const actionButton = document.createElement('button');
+        actionButton.type = 'button';
+        actionButton.textContent = transaction.excluded ? 'Restore' : 'Exclude';
+        actionButton.addEventListener('click', async () => {
+          try {
+            await readJson(await fetch(
+              `/api/transactions/${transaction.id}/exclusion`,
+              {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ excluded: !transaction.excluded }),
+              }
+            ));
+            await loadTransactions();
+            await loadRecommendation();
+            await loadSpendingTotals();
+          } catch (error) {
+            importStatus.textContent = error.message;
+          }
+        });
+        actionCell.appendChild(actionButton);
+      }
 
-      row.append(dateCell, descriptionCell, amountCell, categoryCell, actionCell);
+      row.append(
+        dateCell,
+        descriptionCell,
+        amountCell,
+        categoryCell,
+        sourceCell,
+        actionCell
+      );
       transactionsBody.appendChild(row);
     }
   }
@@ -224,6 +260,54 @@
     }
   });
 
+  async function loadCategories() {
+    const data = await readJson(await fetch('/api/categories'));
+    manualExpenseCategory.replaceChildren();
+    for (const category of data.categories) {
+      const option = document.createElement('option');
+      option.value = category;
+      option.textContent = category;
+      manualExpenseCategory.appendChild(option);
+    }
+    manualExpenseCategory.value = 'Other';
+  }
+
+  function setDefaultExpenseDate() {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    manualExpenseDate.value = `${year}-${month}-${day}`;
+  }
+
+  manualExpenseForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    manualExpenseStatus.textContent = '';
+    const amountText = manualExpenseAmount.value.trim();
+    const amount = amountText === '' ? Number.NaN : Number(amountText);
+
+    try {
+      await readJson(await fetch('/api/expenses', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          date: manualExpenseDate.value,
+          description: manualExpenseDescription.value,
+          amount,
+          category: manualExpenseCategory.value,
+        }),
+      }));
+      manualExpenseForm.reset();
+      setDefaultExpenseDate();
+      manualExpenseCategory.value = 'Other';
+      await loadTransactions();
+      await loadRecommendation();
+      await loadSpendingTotals();
+    } catch (error) {
+      manualExpenseStatus.textContent = error.message;
+    }
+  });
+
   incomeForm.addEventListener('submit', async event => {
     event.preventDefault();
     incomeStatus.textContent = '';
@@ -272,12 +356,15 @@
     reader.readAsText(file);
   });
 
+  setDefaultExpenseDate();
+
   Promise.all([
     loadSavedIncome(),
     loadRecommendation(),
     loadTransactions(),
     loadSpendingTotals(),
     loadFixedExpenses(),
+    loadCategories(),
   ])
     .catch(error => {
       incomeStatus.textContent = error.message;

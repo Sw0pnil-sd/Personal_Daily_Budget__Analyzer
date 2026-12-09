@@ -80,8 +80,24 @@
         <p id="import-status" class="status" role="status"></p>
       </section>
 
+      <section class="card" aria-labelledby="manual-expense-heading">
+        <h2 id="manual-expense-heading">Record Expense</h2>
+        <form id="manual-expense-form">
+          <label for="manual-expense-date">Date</label>
+          <input id="manual-expense-date" name="date" type="date" required>
+          <label for="manual-expense-description">Description</label>
+          <input id="manual-expense-description" name="description" type="text" maxlength="200" required>
+          <label for="manual-expense-amount">Amount</label>
+          <input id="manual-expense-amount" name="amount" type="number" min="0.01" step="0.01" required>
+          <label for="manual-expense-category">Category</label>
+          <select id="manual-expense-category" name="category"></select>
+          <button type="submit">Record Expense</button>
+        </form>
+        <p id="manual-expense-status" class="status" role="status"></p>
+      </section>
+
       <section class="card" aria-labelledby="transactions-heading">
-        <h2 id="transactions-heading">Imported transactions</h2>
+        <h2 id="transactions-heading">Transactions</h2>
         <div class="table-wrap">
           <table>
             <thead>
@@ -90,6 +106,7 @@
                 <th>Description</th>
                 <th>Amount</th>
                 <th>Category</th>
+                <th>Source</th>
                 <th>Action</th>
               </tr>
             </thead>

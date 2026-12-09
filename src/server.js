@@ -5,6 +5,7 @@ const BudgetSetupManager = require('./budgetSetupManager');
 const ExpenseTracker = require('./expenseTracker');
 const { StatementImportProcessor, ImportError } = require('./statementImportProcessor');
 const BudgetCalculator = require('./budgetCalculator');
+const { CATEGORIES } = require('./categorizer');
 
 const DEMO_USER_ID = 1;
 
@@ -125,6 +126,35 @@ function createApp(options = {}) {
       res.status(204).end();
     } catch (error) {
       res.status(error.statusCode || 400).json({ error: error.message });
+    }
+  });
+
+  app.get('/api/categories', (_req, res) => {
+    res.json({ categories: CATEGORIES });
+  });
+
+  app.post('/api/expenses', (req, res) => {
+    try {
+      const expense = expenseTracker.recordExpense(
+        DEMO_USER_ID,
+        req.body || {}
+      );
+      res.status(201).json(expense);
+    } catch (error) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.delete('/api/expenses/:id', (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      return res.status(404).json({ error: 'Manual expense not found' });
+    }
+    try {
+      expenseTracker.deleteManualExpense(DEMO_USER_ID, id);
+      res.status(204).end();
+    } catch (error) {
+      res.status(error.statusCode || 404).json({ error: error.message });
     }
   });
 

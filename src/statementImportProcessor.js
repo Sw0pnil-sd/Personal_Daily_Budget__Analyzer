@@ -123,4 +123,4 @@ class StatementImportProcessor {
   }
 }
 
-module.exports = { StatementImportProcessor, ImportError };
+module.exports = { StatementImportProcessor, ImportError, isRealDate };

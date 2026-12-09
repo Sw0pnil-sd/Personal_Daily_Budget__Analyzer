@@ -177,6 +177,37 @@ function createDataStore(path = ':memory:') {
     }
   }
 
+  function saveManualExpense(userId, expense) {
+    const result = db.prepare(`
+      INSERT INTO transactions
+        (user_id, date, description, amount, category, source, excluded)
+      VALUES (?, ?, ?, ?, ?, 'manual', 0)
+    `).run(
+      userId,
+      expense.date,
+      expense.description,
+      expense.amount,
+      expense.category
+    );
+    return {
+      id: Number(result.lastInsertRowid),
+      date: expense.date,
+      description: expense.description,
+      amount: expense.amount,
+      category: expense.category,
+      source: 'manual',
+      excluded: false,
+    };
+  }
+
+  function deleteManualExpense(userId, id) {
+    const result = db.prepare(`
+      DELETE FROM transactions
+      WHERE id = ? AND user_id = ? AND source = 'manual'
+    `).run(id, userId);
+    return result.changes === 1;
+  }
+
   function getTransaction(userId, transactionId) {
     const row = db.prepare(`
       SELECT id, date, description, amount, category, source, excluded
@@ -220,6 +251,8 @@ function createDataStore(path = ':memory:') {
     loadBudget,
     getTransactions,
     saveImportedTransactions,
+    saveManualExpense,
+    deleteManualExpense,
     getTransaction,
     setTransactionExclusion,
     close,
