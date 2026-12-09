@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Personal Daily Budget Analyzer</title>
+    <link rel="stylesheet" href="/css/styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <h1>Personal Daily Budget Analyzer</h1>
+
+      <section class="card" aria-labelledby="income-heading">
+        <h2 id="income-heading">Monthly income</h2>
+        <form id="income-form">
+          <label for="income">Monthly income</label>
+          <input id="income" name="income" type="number" min="0" step="0.01" required>
+          <button type="submit">Save income</button>
+        </form>
+        <p id="income-status" class="status" role="status"></p>
+      </section>
+
+      <section class="card" aria-labelledby="recommendation-heading">
+        <h2 id="recommendation-heading">Daily spending recommendation</h2>
+        <p id="income-prompt" hidden>Enter your monthly income to see a recommendation.</p>
+        <div id="recommendation-summary" hidden>
+          <strong id="recommendation" class="recommendation">$0.00</strong>
+          <p>Remaining spendable income: <span id="remaining"></span></p>
+          <p>Days remaining: <span id="days"></span></p>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="statement-heading">
+        <h2 id="statement-heading">Import bank statement</h2>
+        <input id="statement-file" type="file" accept=".csv,text/csv">
+        <button id="import-button" type="button">Import CSV</button>
+        <p id="import-status" class="status" role="status"></p>
+      </section>
+
+      <section class="card" aria-labelledby="transactions-heading">
+        <h2 id="transactions-heading">Imported transactions</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Description</th>
+                <th>Amount</th>
+                <th>Category</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="transactions-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script src="/js/dailyRecommendationView.js"></script>
+    <script src="/js/app.js"></script>
+  </body>
+</html>

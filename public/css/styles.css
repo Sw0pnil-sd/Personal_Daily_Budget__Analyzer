@@ -1,0 +1,99 @@
+:root {
+  color-scheme: light;
+  font-family: Arial, sans-serif;
+  color: #1f2937;
+  background: #f3f4f6;
+}
+
+body {
+  margin: 0;
+}
+
+.app-shell {
+  width: min(960px, calc(100% - 32px));
+  margin: 32px auto;
+}
+
+h1 {
+  margin-bottom: 20px;
+}
+
+.card {
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+label {
+  display: block;
+  margin-bottom: 6px;
+}
+
+input,
+button {
+  font: inherit;
+}
+
+input {
+  box-sizing: border-box;
+  max-width: 260px;
+  padding: 8px;
+  border: 1px solid #9ca3af;
+  border-radius: 4px;
+}
+
+button {
+  margin-left: 8px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 4px;
+  color: #ffffff;
+  background: #2563eb;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.status {
+  min-height: 20px;
+  color: #374151;
+}
+
+.recommendation {
+  display: block;
+  font-size: 32px;
+  color: #166534;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 10px;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+}
+
+@media (max-width: 600px) {
+  .app-shell {
+    width: calc(100% - 20px);
+    margin-top: 16px;
+  }
+
+  button {
+    display: block;
+    margin: 8px 0 0;
+  }
+}

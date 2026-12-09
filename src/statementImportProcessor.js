@@ -1,4 +1,5 @@
 const { Transaction } = require('./models');
+const { categorize } = require('./categorizer');
 
 // Thrown when a statement file cannot be imported (REQ-7).
 class ImportError extends Error {
@@ -48,6 +49,10 @@ function isRealDate(text) {
 }
 
 class StatementImportProcessor {
+  constructor(expenseTracker = null) {
+    this.expenseTracker = expenseTracker;
+  }
+
   // Parses a bank statement. Returns Transaction objects, or throws ImportError
   // and imports nothing if the file is unsupported or any row is invalid.
   static parseStatement(fileName, text) {
@@ -101,6 +106,20 @@ class StatementImportProcessor {
       }
       return new Transaction({ date, description, amount: Number(amountText) });
     });
+  }
+
+  uploadStatement(fileName, text, userId) {
+    if (!this.expenseTracker) {
+      throw new Error('StatementImportProcessor requires an ExpenseTracker');
+    }
+    const parsed = StatementImportProcessor.parseStatement(fileName, text);
+    const categorized = parsed.map(transaction => new Transaction({
+      date: transaction.getDate(),
+      description: transaction.getDescription(),
+      amount: transaction.getAmount(),
+      category: categorize(transaction.getDescription()),
+    }));
+    return this.expenseTracker.saveImportedTransactions(userId, categorized);
   }
 }
 

@@ -8,6 +8,7 @@
     "test": "tests"
   },
   "scripts": {
+    "start": "node src/server.js",
     "test": "jest --verbose --roots tests"
   },
   "keywords": [],
