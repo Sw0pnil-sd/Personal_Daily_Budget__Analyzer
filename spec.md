@@ -1,4 +1,4 @@
-# Budget Analyzer · Slices 1 and 2: Upload a bank statement, Spending totals
+q# Budget Analyzer · Slices 1 and 2: Upload a bank statement, Spending totals
 
 This is the feature spec for the Vibe Coding Workshop. Attach it in Copilot Chat with
 `#file:spec.md`. Project-wide rules (stack, architecture, code to reuse, data store) are in
@@ -185,6 +185,50 @@ Examples for `getSpendingTotals(today)` with `today` = 2026-12-20, rent 1000:
 
 This replaces `fixedExpenses: [{ category, total }]` from the design milestone's endpoint table
 (SRS v2.0, REQ-13).
+
+---
+
+# Slice 3: Fixed expenses (budget setup)
+
+## Traceability
+| Source | ID | Text |
+|---|---|---|
+| User story | #2 | As a user, I want to enter fixed monthly expenses so the app can account for required payments. |
+| SRS | REQ-2 | Add, edit, and delete fixed monthly expenses, each with a name and a non-negative amount. |
+| SRS | REQ-5 | Recalculate spendable income when fixed expenses are added, edited, or deleted. |
+| SRS | REQ-15, REQ-20 | Spending totals and the daily recommendation update after these changes. |
+
+## Rules (decided by the team)
+- **R1.** The name is required; leading and trailing spaces are trimmed; blank names are rejected.
+- **R2.** The amount is a number of 0 or more with at most 2 decimals. Zero is allowed.
+- **R3.** Duplicate names are allowed.
+- **R4.** Adding a fixed expense never excludes an imported transaction automatically (Slice 1 R6).
+
+## Acceptance criteria
+| ID | Given | When | Then |
+|----|-------|------|------|
+| AC-F1 | income 2000 and no fixed expenses | the user adds Rent 1000 | Rent 1000.00 is listed under Fixed Expenses and remaining income drops by 1000 |
+| AC-F2 | Rent 1000 | the user edits it to 1100 | totals and the recommendation reflect 1100 |
+| AC-F3 | Rent 1000 | the user deletes it | it disappears and remaining income rises by 1000 |
+| AC-F4 | a blank name, or amount -1 or "abc" | the user saves | an error is shown and nothing is saved |
+| AC-F5 | amount 0 | the user saves | it is accepted and listed as 0.00 |
+
+Boundary examples for `validateFixedExpense(name, amount)`:
+| Input | Result |
+|---|---|
+| ("Rent", 0) | accepted |
+| ("Rent", 0.01) | accepted |
+| ("Rent", -0.01) | rejected |
+| ("  ", 100) | rejected |
+| ("Rent", 1.234) | rejected |
+
+## Interface (technical layer: AI-drafted, human-verified)
+- `BudgetSetupManager` (IBudgetSetup) is the only writer: `addFixedExpense(userId, name, amount)`,
+  `updateFixedExpense(userId, id, name, amount)`, `deleteFixedExpense(userId, id)`.
+  Throws on invalid input; 404 if the expense is not this user's.
+- Endpoints: GET/POST `/api/budget/fixed-expenses`, PUT/DELETE `/api/budget/fixed-expenses/:id`.
+- UI: a Fixed Expenses section with name and amount fields, Add, Edit and Delete; the recommendation
+  and totals reload after every change.
 
 ---
 
